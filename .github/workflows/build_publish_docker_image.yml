@@ -199,6 +199,10 @@ jobs:
     runs-on: ubuntu-24.04
     needs:
       - build-image
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # For keyless cosign signing
 
     steps:
       - name: Download Image Digests
@@ -290,6 +294,15 @@ jobs:
           ${{ env.TAGS }} \
           ${{ env.ANNOTATIONS }} \
           $(printf 'ghcr.io/${{ env.REPO_NAME }}@sha256:%s ' *)
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@v4.1.4
+
+      - name: Sign Manifest List
+        run: |
+          digest=$(docker buildx imagetools inspect ghcr.io/${{ env.REPO_NAME }}:${{ steps.meta.outputs.version }} --format '{{json .Manifest}}' | jq -r .digest)
+          cosign sign --yes ${{ env.REPO_NAME }}@${digest}
+          cosign sign --yes ghcr.io/${{ env.REPO_NAME }}@${digest}
 
       - name: Inspect and Run Multi-Platform Image
         run: |

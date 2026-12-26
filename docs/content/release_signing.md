@@ -162,3 +162,24 @@ gpg: Good signature from "Nick Craig-Wood <nick@craig-wood.com>" [ultimate]
 gpg:                 aka "Nick Craig-Wood <nick@memset.com>" [unknown]
 rclone-v1.63.1-windows-amd64.zip: OK
 ```
+
+## How to verify the Docker images
+
+The Docker images `rclone/rclone` and `ghcr.io/rclone/rclone` are
+signed with [cosign](https://docs.sigstore.dev/cosign/) keyless
+signing, using the identity of the GitHub Actions workflow that built
+them. No key is needed to check them.
+
+To check a release image:
+
+```sh
+cosign verify rclone/rclone:1.77.0 \
+  --certificate-identity-regexp '^https://github.com/rclone/rclone/.github/workflows/build_publish_docker_image.yml@refs/tags/v' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+The `beta` images are built from the `master` branch, so check them
+with `--certificate-identity https://github.com/rclone/rclone/.github/workflows/build_publish_docker_image.yml@refs/heads/master`
+instead.
+
+Images built before signing was added are not signed.
